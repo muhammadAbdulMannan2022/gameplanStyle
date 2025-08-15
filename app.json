@@ -3,7 +3,7 @@
     "name": "myNewApp",
     "slug": "myNewApp",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "mynewapp",
     "userInterfaceStyle": "automatic",
@@ -16,7 +16,10 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "package": "com.programalltest.myNewApp",
+      "softwareKeyboardLayoutMode": "resize",
+      "launchMode": "singleTask"
     },
     "web": {
       "bundler": "metro",
