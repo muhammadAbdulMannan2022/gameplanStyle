@@ -1,8 +1,13 @@
-import CenterBox from "@/components/helpers/CenterBox";
 import LeftBox from "@/components/helpers/LeftBox";
 import RightBox from "@/components/helpers/RightBox";
-import { useState } from "react";
-import { GestureResponderEvent, ImageBackground, TouchableWithoutFeedback, View } from "react-native";
+import { useRef, useState } from "react";
+import {
+    GestureResponderEvent,
+    ImageBackground,
+    TouchableWithoutFeedback,
+    View,
+    type View as ViewType,
+} from "react-native";
 import DropDownPicker from "react-native-dropdown-picker";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -17,6 +22,8 @@ interface ClickDataInterface {
 
 export default function Index() {
     const [clickData, setClickData] = useState<ClickDataInterface | null>(null);
+    const [fieldPosition, setFieldPosition] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+    const fieldRef = useRef<ViewType>(null);
 
     const strategyOptions = [
         { label: "Select Strategy", value: "" },
@@ -27,36 +34,31 @@ export default function Index() {
         { label: "Hold", value: "hold" },
     ];
 
-    // Dropdown state
     const [usOpen, setUsOpen] = useState(false);
     const [usStrategy, setUsStrategy] = useState("");
-
     const [opponentOpen, setOpponentOpen] = useState(false);
     const [opponentStrategy, setOpponentStrategy] = useState("");
-
-    // Track which team is active for the next click
     const [activeTeam, setActiveTeam] = useState<"us" | "opponent" | "">("");
-
-    // Track click location and 50-yard info
     const [location, setLocation] = useState<{ x: number; y: number } | {}>({});
     const [is50Side, setIs50Side] = useState<string>("");
     const [isIn50, setIsIn50] = useState<boolean>(false);
 
     const handlePress = (e: GestureResponderEvent) => {
-        if (!activeTeam) return; // Ignore click if no team selected
+        if (!activeTeam) return;
 
-        const { locationX, locationY } = e.nativeEvent;
+        const { pageX, pageY } = e.nativeEvent;
         const strategy = activeTeam === "us" ? usStrategy : opponentStrategy;
+        if (!strategy) return;
 
-        if (!strategy) return; // Ignore click if no strategy selected
+        // Calculate coordinates relative to the field
+        const parentRelativeX = pageX - fieldPosition.x;
+        const parentRelativeY = pageY - fieldPosition.y;
 
-        // Update location for clicks outside LeftBox/RightBox
-        setLocation({ x: locationX, y: locationY });
+        setLocation({ x: parentRelativeX, y: parentRelativeY });
         setIsIn50(false);
         setIs50Side("");
 
-        // Only call handleSubmit for clicks outside LeftBox/RightBox
-        handleSubmit(locationX, locationY, "", false);
+        handleSubmit(parentRelativeX, parentRelativeY, "", false);
     };
 
     const handleSubmit = (x: number, y: number, is50Side: string, isIn50: boolean) => {
@@ -72,12 +74,21 @@ export default function Index() {
         console.log("submitted data", newClickData);
     };
 
+    const measureField = () => {
+        if (fieldRef.current) {
+            fieldRef.current.measure((x, y, width, height, pageX, pageY) => {
+                setFieldPosition({ x: pageX, y: pageY });
+            });
+        }
+    };
+
     return (
         <View className="flex-1">
-            <ImageBackground source={{ uri: "https://wallpapers.com/images/hd/best-football-background-vkr4qy2utkrsn5rj.jpg" }} className="flex-1">
-
+            <ImageBackground
+                source={{ uri: "https://wallpapers.com/images/hd/best-football-background-vkr4qy2utkrsn5rj.jpg" }}
+                className="flex-1"
+            >
                 <SafeAreaView className="flex-1 items-center justify-between p-4">
-                    {/* Dropdowns */}
                     <View className="w-full flex-row justify-between mb-4">
                         <View className="w-[48%]">
                             <DropDownPicker
@@ -112,12 +123,44 @@ export default function Index() {
                             />
                         </View>
                     </View>
-                    {/* Touchable Area */}
                     <TouchableWithoutFeedback onPress={handlePress}>
-                        <View className="w-[80%] h-[80%] bg-green-600 rounded-[120%] relative border overflow-hidden">
-                            <LeftBox setLocation={setLocation} setIsIn50={setIsIn50} setIs50Side={setIs50Side} handleSubmit={handleSubmit} />
-                            <CenterBox />
-                            <RightBox setLocation={setLocation} setIsIn50={setIsIn50} setIs50Side={setIs50Side} handleSubmit={handleSubmit} />
+                        <View
+                            ref={fieldRef}
+                            onLayout={measureField}
+                            className="w-[80%] h-[80%] bg-green-600 rounded-[120%] relative border overflow-hidden"
+                        >
+                            <LeftBox
+                                setLocation={setLocation}
+                                setIsIn50={setIsIn50}
+                                setIs50Side={setIs50Side}
+                                handleSubmit={handleSubmit}
+                                fieldPosition={fieldPosition}
+                            />
+                            <View className="w-full h-full items-center justify-center">
+                                <View className="w-[20%] h-[30%] border items-center justify-center">
+                                    <View className="w-[40%] h-[40%] border rounded-full" />
+                                </View>
+                            </View>
+                            <RightBox
+                                setLocation={setLocation}
+                                setIsIn50={setIsIn50}
+                                setIs50Side={setIs50Side}
+                                handleSubmit={handleSubmit}
+                                fieldPosition={fieldPosition}
+                            />
+                            {"x" in location && "y" in location && (
+                                <View
+                                    style={{
+                                        position: "absolute",
+                                        width: 20,
+                                        height: 20,
+                                        borderRadius: 10,
+                                        backgroundColor: "red",
+                                        top: (location as { x: number; y: number }).y - 10,
+                                        left: (location as { x: number; y: number }).x - 10,
+                                    }}
+                                />
+                            )}
                         </View>
                     </TouchableWithoutFeedback>
                 </SafeAreaView>
